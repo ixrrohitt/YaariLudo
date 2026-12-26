@@ -1,1 +1,1 @@
-<resources><style name="T" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/bg</item></style><color name="bg">#123A8F</color></resources>
+<resources><style name="T" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/bg</item></style><color name="bg">#1b0f4a</color></resources>

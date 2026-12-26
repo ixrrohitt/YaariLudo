@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
     tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("hi","IN")); });
-    web = new WebView(this); setContentView(web);
+    web = new WebView(this); web.setBackgroundColor(0xFF1B0F4A); setContentView(web);
     WebSettings s = web.getSettings();
     s.setTextZoom(100); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     web.addJavascriptInterface(new Object(){ @JavascriptInterface public void open(String u){ if(u.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }

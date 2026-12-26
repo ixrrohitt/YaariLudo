@@ -81,6 +81,11 @@ button::before{content:'';position:absolute;left:7px;right:7px;top:3px;height:36
 .load{position:relative;width:170px;height:10px;border-radius:9px;background:#ffffff22;overflow:hidden;text-decoration:none}.load::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),var(--o));transform-origin:left;animation:fill 1.9s var(--ease) both}@keyframes fill{from{transform:scaleX(0)}}
 *{touch-action:manipulation}body::before,body::after{animation:none;will-change:auto}
 .t.moving{transition:none;z-index:6}.t.fly{transition:none}.t.fly svg{animation:fly .65s .12s}.tup,.leg{transition-duration:.16s}.t.can::before{content:'';position:absolute;inset:-35%}
+/* tez UI */
+#splash{animation:bye .2s .85s ease-out forwards}.sq i{animation-duration:.3s}.sq b{animation:drop .35s var(--pop) backwards}#splash h1 span{animation-duration:.2s}.load::after{animation-duration:.85s}
+h1{text-shadow:0 2px 0 #c98400,0 4px 0 #9a5b00,0 6px 0 #6d3f00}section.on{animation-duration:.16s}.tiles button{animation:rise .2s ease-out backwards;animation-delay:0s!important}
+.ov{transition-duration:.12s}.card,.chat{animation-duration:.16s;box-shadow:0 0 0 5px #7d4c24,0 10px 18px #000a}.sit{animation-duration:.18s}
+#board{animation-duration:.18s;box-shadow:0 0 0 5px #e0a45f,0 0 0 9px #8a5427,0 7px 0 9px #52300f,0 14px 14px #000a}.rip{animation-duration:.28s}
 </style>
 <div id="splash" class="ov"><div class="sq"><i style="--c:var(--r);--x:-60vw;--y:-40vh"></i><i style="--c:var(--g);--x:60vw;--y:-40vh"></i><i style="--c:var(--b);--x:-60vw;--y:40vh"></i><i style="--c:#ffc928;--x:60vw;--y:40vh"></i><b><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></b></div><h1></h1><s class="load"></s></div>
 <section id="home" class="on"><div class="top"><div class="chip" onclick="profile()"><img id="me"><span id="who">Profile</span></div><div class="chip" onclick="gh('https://github.com/ixrrohitt')">@ixrrohitt</div></div>
@@ -109,7 +114,7 @@ button::before{content:'';position:absolute;left:7px;right:7px;top:3px;height:36
 <div id="peek" class="ov" hidden><div class="card"><img id="pimg"><h2 id="pname"></h2><div id="pnums"></div><button class="red xb" onclick="peek.hidden=true">✕</button></div></div>
 <div id="sb" class="ov" hidden><div class="card"><h2>Soundboard</h2><div id="clips"></div><button class="green" onclick="clipFile.click()">➕ Sound add karo</button><input id="clipFile" type="file" accept="audio/*" hidden onchange="addClip(this)"><div id="sbmsg"></div><button class="red xb" onclick="sb.hidden=true">✕</button></div></div>
 <div id="quit" class="ov" hidden style="z-index:15"><div class="card"><h2>Game chhodna hai?</h2><button class="blue" id="qt" onclick="quit.hidden=true;send({t:'away',y:1})">🎙️ Talking area</button><div class="row"><button class="green" onclick="quit.hidden=true">Nahi, khelna hai</button><button class="red" onclick="location.reload()">Home jao</button></div></div></div>
-<script src="mqtt.min.js"></script>
+<script defer src="mqtt.min.js"></script>
 <script>
 const DICE_MS=30000;
 const COL=['r','g','y','b','p','o'],SAFE_=g=>g%13==0||g%13==8,DICE='⚀⚁⚂⚃⚄⚅';
@@ -182,7 +187,7 @@ async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse
  else if(m.t=='a'&&m.to.includes(me_))new Audio(m.d).play().catch(()=>{})}
 async function start(c){localStorage.n=nm.value;localStorage.room=code=c;if(!probing)enter();
  key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('yl'+c)),'AES-GCM',false,['encrypt','decrypt']);
- await getMic();t0=Date.now();
+ getMic().then(()=>micDone=true);t0=Date.now();
  nets=BROKERS.map(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:2000,connectTimeout:6000});n.on('connect',()=>n.subscribe(`yaariludo11/${code}/+`,()=>S?leader()&&pub({t:'state',S},true):pub({t:'where'})));n.on('message',onmsg);return n});
  iv=[setInterval(tick,2000),setInterval(drive,150)];
  if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?'Koi room nahi hai':'Server se connect nahi hua, internet check karo'),20000)}
@@ -206,7 +211,7 @@ function drive(){if(!S)return;
   if(leader()&&Date.now()-t0>9000){const keep=S.players.filter(p=>online(p.id)||Date.now()-(seen[p.id]||t0)<30000);if(keep.length<S.players.length){S.players=keep;keep.forEach((p,i)=>p.color=i);S.tok=keep.map(()=>[-1,-1,-1,-1]);mine=keep.findIndex(p=>p.id==me_);sync()}}return}
  if(S.win!==null){const b=document.getElementById('tbtn');if(b){const left=Math.ceil(10-(Date.now()-got)/1000);b.textContent=`🎙️ Talk area (${Math.max(0,left)})`;if(left<=0&&leader())toTalk()}return}
  if(S.players.length<S.n)return;const idle=Date.now()-got,die=document.querySelector('.die.on');
- if(die&&S.code!='LOCAL')die.style.setProperty('--t',Math.max(0,1-idle/DICE_MS));
+ if(die&&S.code!='LOCAL'){const t=''+Math.ceil(Math.max(0,1-idle/DICE_MS)*30)/30;if(die.t!==t)die.style.setProperty('--t',die.t=t)}
  if(!leader()||(!off()&&Date.now()-t0<9000))return;
  if(idle<4000&&els.some(e=>e&&e.busy))return;
  const p=S.turn,id=S.players[p].id,auto=id.startsWith('bot')||!online(id)||S.players[p].away,ks=[0,1,2,3].filter(k=>can(p,k));
@@ -214,7 +219,7 @@ function drive(){if(!S)return;
  if(auto){if(idle>700)S.rolled?act({t:'move',k:ks.sort((a,b)=>score(p,b)-score(p,a))[0]},p):act({t:'roll'},p)}
  else if(S.rolled&&idle>600&&new Set(ks.map(k=>S.tok[p][k])).size==1)act({t:'move',k:ks[0]},p);
  else if(S.code!='LOCAL'&&idle>DICE_MS){next();sync()}}
-function host(n){S={code:''+(100000+Math.random()*900000|0),n,v:1,at:Date.now(),players:[{...prof(),color:0}],tok:[[-1,-1,-1,-1]],turn:0,dice:0,rolled:false,win:null};mine=0;start(S.code).then(render)}
+function host(n){S={code:''+(100000+Math.random()*900000|0),n,v:1,at:Date.now(),players:[{...prof(),color:0}],tok:[[-1,-1,-1,-1]],turn:0,dice:0,rolled:false,win:null};mine=0;start(S.code);render()}
 function enter(){home.className='';game.className='on';joinbox.hidden=true}
 function fail(t){probing=false;nets.forEach(n=>n.end(true));iv.forEach(clearInterval);nets=[];S=null;done.clear();jmsg.textContent=t}
 function join(){const c=window.code_.value.replace(/\D/g,'');if(probing)return;if(!/^\d{6}$/.test(c)){jmsg.textContent='6 number ka code daalo';return}probing=true;jmsg.textContent='Room dhoondh raha hai…';start(c)}
@@ -260,9 +265,9 @@ function chat(t){const x=(t||msg.value).trim().slice(0,150);if(t)sheet.hidden=tr
 function tab(el){[emo,quick,type].forEach(e=>e.hidden=e!=el)}
 [[emo,['😂','🤣','😎','😡','😭','😍','👏','🔥','🙏','😜']],[quick,['Jaldi chalo!','Maza aa gaya','Arre yaar!','Good game','Mat kaato bhai']]].forEach(([box,a])=>a.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>chat(t);box.append(b)}));
 // voice: pehle direct WebRTC, na jude to server relay
-async function getMic(){if(stream)return;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});stream.getAudioTracks()[0].enabled=false}catch(e){}}
+let micP,micDone;function getMic(){return micP=micP||(async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});stream.getAudioTracks()[0].enabled=false}catch(e){micP=0}})()}
 async function toggleMic(){await getMic();if(!stream){mic.textContent='Mic permission do';return}
- const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;mic.textContent=mic2.textContent=t.enabled?'🎙️':'🔇';if(t.enabled)relay()}
+ const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;mic.textContent=mic2.textContent=t.enabled?'🎙️':'🔇';Object.values(pcs).forEach(p=>p.getTransceivers()[0]?.sender.replaceTrack(t).catch(()=>{}));if(t.enabled)relay()}
 const others=()=>S?all().filter(p=>p.id!=me_&&online(p.id)).map(p=>p.id):[];
 function relay(){if(rec||!stream||!stream.getAudioTracks()[0].enabled)return;const to=others().filter(id=>pcs[id]?.connectionState!='connected');
  if(!to.length)return setTimeout(relay,2000);
@@ -270,8 +275,8 @@ function relay(){if(rec||!stream||!stream.getAudioTracks()[0].enabled)return;con
  rec.onstop=()=>{rec=null;relay()};rec.start();setTimeout(()=>rec.stop(),800)}
 function newPc(id){pcs[id]?.close();const p=pcs[id]=new RTCPeerConnection({iceServers:ICE});p.born=Date.now();p.ontrack=e=>{const a=new Audio();a.srcObject=new MediaStream([e.track]);a.play()};return p}
 async function ship(p,id){await p.setLocalDescription();await new Promise(r=>setTimeout(r,2000));pub({t:'sdp',to:id,d:p.localDescription})}
-function voice(){others().forEach(id=>{const p=pcs[id];if(me_<id&&(!p||p.connectionState!='connected'&&Date.now()-p.born>15000)){const n=newPc(id);n.addTransceiver(stream?stream.getAudioTracks()[0]:'audio');ship(n,id)}})}
-async function signal(m){if(m.d.type=='offer'){const p=newPc(m.f);await p.setRemoteDescription(m.d);const t=p.getTransceivers()[0];t.direction='sendrecv';if(stream)await t.sender.replaceTrack(stream.getAudioTracks()[0]);await ship(p,m.f)}
+function voice(){if(!micDone)return;others().forEach(id=>{const p=pcs[id];if(me_<id&&(!p||p.connectionState!='connected'&&Date.now()-p.born>15000)){const n=newPc(id);n.addTransceiver(stream?stream.getAudioTracks()[0]:'audio');ship(n,id)}})}
+async function signal(m){await micP;if(m.d.type=='offer'){const p=newPc(m.f);await p.setRemoteDescription(m.d);const t=p.getTransceivers()[0];t.direction='sendrecv';if(stream)await t.sender.replaceTrack(stream.getAudioTracks()[0]);await ship(p,m.f)}
  else if(pcs[m.f]?.signalingState=='have-local-offer')await pcs[m.f].setRemoteDescription(m.d)}
 const can=(p,k)=>{if(S.void)return false;return dest(p,k)!=null};
 function next(){S.rolled=S.void=false;S.six=0;S.turn=(S.turn+1)%S.n}
@@ -329,7 +334,7 @@ function after(ev){ev=ev||{};if(ev.kill&&S.code!='LOCAL'){if(S.turn==mine)stat.k
  (ev.hit||[]).forEach(i=>els[i]&&(els[i].by=ev.by));if(ev.win&&mine>=0)play(S.win==mine?'win':'lose');else if(ev.home)play('home');render()}
 function recv(m){const n=m.S;if(S&&n.v<=S.v)return;
  const me=n.players.findIndex(p=>p.id==me_);if(probing){if(me<0&&!(n.watch||[]).some(p=>p.id==me_)&&(n.room?n.players.length+(n.watch||[]).length>=6:n.players.length>=n.n))return fail('Room full hai');probing=false;enter()}
- S=n;got=Date.now();mine=me;after(m.ev)}
+ const first=!S;S=n;got=Date.now();mine=me;after(m.ev);if(first&&me<0)tick()}
 function render(){const reset=S.talk||S.g!==curG;if(reset){curG=S.g;els.forEach(e=>e&&e.remove());els=[];result.hidden=true;pt.sig=''}
  if(S.talk)watching=false;const away=mine>=0&&!!S.players[mine].away,inTalk=S.talk||away||(mine<0&&watcher()&&!watching),a=S.ask;
  talk.hidden=!inTalk;rc.textContent=tc.textContent=S.code;ask.hidden=!(S.talk&&a&&!a.yes.includes(me_)&&!a.no.includes(me_));
@@ -355,10 +360,11 @@ function layout(){const g={};els.forEach(e=>e&&e.pos&&(g[e.pos]=g[e.pos]||[]).pu
    e.style.transform=`translate(${(e.pos[0]+dx)*100}%,${(e.pos[1]+dy)*100}%) scale(${z})`})})}
 code_.value=localStorage.room||'';who.textContent=nm.value||'Profile';
 check();
-// active installs: har phone ka record 7 din app na khule to apne aap hat jata hai
-{const ids=new Set();setTimeout(()=>ids.size||(users.textContent='📱 Count load nahi hua'),15000);BROKERS.forEach(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:3000,connectTimeout:6000});
+addEventListener('load',()=>setTimeout(()=>{const ids=new Set();setTimeout(()=>ids.size||(users.textContent='📱 Count load nahi hua'),15000);BROKERS.forEach(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:3000,connectTimeout:6000});
 n.on('message',t=>{ids.add(t.split('/')[1]);users.textContent=`📱 ${ids.size} active player${ids.size>1?'s':''}`});
 n.on('connect',()=>n.publish(`yaariludo_live/${me_}`,'1',{qos:1,retain:true,properties:{messageExpiryInterval:604800}},()=>n.subscribe('yaariludo_live/+')));
-n.on('error',()=>{});setTimeout(()=>n.end(true),20000)})}
-[...'Yaari Ludo'].forEach((c,i)=>{const e=document.createElement('span');e.textContent=c;e.style.animationDelay=.7+i*.04+'s';splash.querySelector('h1').append(e)});
+n.on('error',()=>{});setTimeout(()=>n.end(true),20000)})},1200));
+[...'Yaari Ludo'].forEach((c,i)=>{const e=document.createElement('span');e.textContent=c;e.style.animationDelay=.1+i*.02+'s';splash.querySelector('h1').append(e)});
+splash.onpointerdown=()=>splash.remove();splash.addEventListener('animationend',e=>e.animationName=='bye'&&splash.remove());
+addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume()},{once:true});
 </script>
