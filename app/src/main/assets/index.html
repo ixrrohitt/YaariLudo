@@ -68,6 +68,15 @@ body::before,body::after{animation:none}
 .die.roll{animation:toss .55s cubic-bezier(.3,.7,.4,1)}.die.roll>b{animation:none}@keyframes toss{35%{transform:translateY(-28px) rotate(220deg) scale(1.3)}70%{transform:translateY(0) rotate(360deg) scale(1.15,.85)}85%{transform:translateY(-6px) rotate(360deg)}to{transform:rotate(360deg)}}
 button{transition:transform .05s}
 </style>
+<div id="lights"></div><div id="banner"></div><div id="net" hidden>📶 Internet dhoondh raha hai…</div>
+<style>
+html{background:#10082e}body{background:radial-gradient(ellipse at 50% -10%,#6b2a8f,#10082e 65%) fixed;padding-top:26px}
+#lights{position:fixed;top:0;left:0;right:0;height:22px;pointer-events:none;background:radial-gradient(circle at 50% 14px,#ffd666 4px,#ffd66655 7px,transparent 11px) 0 0/48px 22px;animation:twinkle 1.6s ease-in-out infinite alternate}#lights::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 14px,#ff5fa2 4px,#ff5fa255 7px,transparent 11px) 24px 0/48px 22px;animation:twinkle .8s ease-in-out infinite alternate-reverse}@keyframes twinkle{from{opacity:.35}}
+button{border-radius:999px}.tiles button{border-radius:28px 10px}.card,.chat{background:linear-gradient(165deg,#3d1d63,#1c0f45);border:2px solid #ffd66699;border-radius:34px 14px}
+#banner{position:fixed;left:0;right:0;top:36%;z-index:8;pointer-events:none;padding:12px;font-size:26px;background:linear-gradient(90deg,transparent,var(--c,#a46bff) 25% 75%,transparent);text-shadow:0 2px 4px #000a;opacity:0}#banner.go{animation:swoosh 1.1s cubic-bezier(.2,.8,.2,1)}@keyframes swoosh{0%{transform:translateX(-100%);opacity:0}25%,70%{transform:none;opacity:1}100%{transform:translateX(100%);opacity:0}}
+.emo{position:fixed;bottom:-50px;font-size:40px;z-index:14;pointer-events:none;animation:rise2 1.9s ease-out both}@keyframes rise2{0%{opacity:0;transform:scale(.4)}20%{opacity:1}100%{opacity:0;transform:translateY(-75vh) rotate(25deg) scale(1.4)}}
+#net{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:15;background:#e0233f;border-radius:20px;padding:5px 14px;font-size:13px;white-space:nowrap}
+</style>
 <div id="splash" class="ov"><div class="sq"><i style="--c:var(--r);--x:-60vw;--y:-40vh"></i><i style="--c:var(--g);--x:60vw;--y:-40vh"></i><i style="--c:var(--b);--x:-60vw;--y:40vh"></i><i style="--c:var(--y);--x:60vw;--y:40vh"></i><b>🎲</b></div><h1></h1></div>
 <section id="home" class="on"><div class="top"><div class="chip" onclick="profile()"><img id="me"><span id="who">Profile</span></div><div class="chip" onclick="gh('https://github.com/ixrrohitt')">@ixrrohitt</div></div>
 <button id="upd" class="red" hidden>🚀 Naya update download karo</button>
@@ -149,20 +158,23 @@ const all=()=>S?S.players.concat(S.watch||[]):[];
 const watcher=()=>(S.watch||[]).some(p=>p.id==me_);
 let watching=false,askAt=0,askSeen=0;
 const prof=()=>({name:nm.value.trim()||'Player',pic,id:me_,stat});
-const online=id=>id==me_||id.startsWith('bot')||id.startsWith('loc')||Date.now()-(seen[id]||0)<8000;
+const online=id=>id==me_||id.startsWith('bot')||id.startsWith('loc')||Date.now()-(seen[id]||0)<15000;
 const leader=()=>S&&S.players.find(p=>online(p.id))?.id==me_;
 const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
-async function pub(m,keep){if(!key)return;m.i=m.i||Math.random().toString(36).slice(2);m.f=me_;const iv=crypto.getRandomValues(new Uint8Array(12));
- const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(m))));
- let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));nets.forEach(n=>n.connected&&n.publish(`yaariludo10/${code}/${keep?'s':'m'}`,btoa(x),keep?{retain:true,properties:{messageExpiryInterval:120}}:{}))}
+const pics={};let picAt=0,pend,turnSeen;
+const bare=l=>(l||[]).map(({pic,...p})=>p),dress=l=>(l||[]).forEach(p=>p.pic=p.id==me_?pic:pics[p.id]||p.pic||avatar(p.id));
+async function pub(m,keep,tp){if(!key)return;m.i=m.i||Math.random().toString(36).slice(2);m.f=me_;const iv=crypto.getRandomValues(new Uint8Array(12));
+ const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(m.t=='state'?{...m,S:{...m.S,players:bare(m.S.players),watch:bare(m.S.watch)}}:m))));
+ let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));const up=nets.filter(n=>n.connected);(m.t=='a'?up.slice(0,1):up).forEach(n=>n.publish(`yaariludo11/${code}/${tp||(keep?'s':'m')}`,btoa(x),keep?{qos:1,retain:true,properties:{messageExpiryInterval:120}}:{qos:m.t=='hi'||m.t=='a'?0:1}))}
 const done=new Set();
 async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}catch(e){return}
  if(m.f==me_||done.has(m.i))return;done.add(m.i);if(done.size>600)done.delete(done.values().next().value);
  if(m.t!='state')seen[m.f]=Date.now();
- if(m.t=='state')recv(m);else if(m.t=='chat')say(m.f,String(m.x).slice(0,150));
+ if(m.t=='face'){if(String(m.d).startsWith('data:image/')){pics[m.f]=m.d;if(S){pt.sig=tm.sig=slots.sig='';dress(S.players);dress(S.watch);render()}}}
+ else if(m.t=='state')recv(m);else if(m.t=='chat')say(m.f,String(m.x).slice(0,150));
  else if(m.t=='snd')playClip(m.d);
  else if(m.t=='where'){if(S&&leader()){S.live=Date.now();pub({t:'state',S},true)}}
- else if(m.t=='join'){if(leader()&&!all().some(p=>p.id==m.f)){const p={...m.p,id:m.f};if(S.room&&!S.talk){if(all().length<6){S.watch.push(p);sync()}}else if(S.players.length<S.n)add(p)}}
+ else if(m.t=='join'){if(leader()&&!all().some(p=>p.id==m.f)){const p={...m.p,id:m.f,pic:pics[m.f]||avatar(m.f)};if(S.room&&!S.talk){if(all().length<6){S.watch.push(p);sync()}}else if(S.players.length<S.n)add(p)}}
  else if(m.t=='act'){if(leader()&&(m.a.t=='vote'||m.a.t=='away'||m.v==S.v))act(m.a,S.players.findIndex(p=>p.id==m.f))}
  else if(m.t=='pic?'){if(m.to==me_)pub({t:'pic',to:m.f,d:localStorage.full||pic})}
  else if(m.t=='pic'){if(m.to==me_&&m.f==peekId&&String(m.d).startsWith('data:image/'))pimg.src=m.d}
@@ -171,8 +183,8 @@ async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse
 async function start(c){localStorage.n=nm.value;localStorage.room=code=c;if(!probing)enter();
  key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('yl'+c)),'AES-GCM',false,['encrypt','decrypt']);
  await getMic();t0=Date.now();
- nets=BROKERS.map(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:2000,connectTimeout:6000});n.on('connect',()=>n.subscribe(`yaariludo10/${code}/+`,()=>S?leader()&&pub({t:'state',S},true):pub({t:'where'})));n.on('message',onmsg);return n});
- iv=[setInterval(tick,2000),setInterval(drive,500)];
+ nets=BROKERS.map(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:2000,connectTimeout:6000});n.on('connect',()=>n.subscribe(`yaariludo11/${code}/+`,()=>S?leader()&&pub({t:'state',S},true):pub({t:'where'})));n.on('message',onmsg);return n});
+ picAt=0;iv=[setInterval(tick,2000),setInterval(drive,500),setInterval(()=>{if(pend&&S&&pend.v==S.v&&pend.n++<8)pub(pend);else pend=null},1200)];
  if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?'Koi room nahi hai':'Server se connect nahi hua, internet check karo'),20000)}
 const stat=Object.assign({won:0,lost:0,kills:0,cut:0},JSON.parse(localStorage.stat||'{}'));
 let solo;const VER=__VER__,REPO='__REPO__';
@@ -207,19 +219,22 @@ function host(n){S={code:''+(100000+Math.random()*900000|0),n,v:1,at:Date.now(),
 function enter(){home.className='';game.className='on';joinbox.hidden=true}
 function fail(t){probing=false;nets.forEach(n=>n.end(true));iv.forEach(clearInterval);nets=[];S=null;done.clear();jmsg.textContent=t}
 function join(){const c=window.code_.value.replace(/\D/g,'');if(probing)return;if(!/^\d{6}$/.test(c)){jmsg.textContent='6 number ka code daalo';return}probing=true;jmsg.textContent='Room dhoondh raha hai…';start(c)}
-function tick(){pub({t:'hi'});if(!S&&probing)pub({t:'where'});
+function tick(){pub({t:'hi'});net.hidden=!S||off()||nets.some(n=>n.connected);
+ if(S&&Date.now()-picAt>40000&&nets.some(n=>n.connected)){picAt=Date.now();pub({t:'face',d:pic},true,'p'+me_)}if(!S&&probing)pub({t:'where'});
  if(!S){if(Date.now()-t0>10000)info.textContent='Room nahi mila, code check karo';return}
- if(mine<0&&!watcher()){if(S.room?all().length<6:S.players.length<S.n)pub({t:'join',p:prof()});else info.textContent='Room full hai';return}
+ if(mine<0&&!watcher()){if(S.room?all().length<6:S.players.length<S.n)pub({t:'join',p:{...prof(),pic:''}});else info.textContent='Room full hai';return}
  if(leader()&&nets.some(n=>n.connected)&&Date.now()-lastPub>8000){lastPub=S.live=Date.now();pub({t:'state',S},true)}
  voice();render()}
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&key){pub({t:'hi'});pub({t:'where'})}});
 function add(p){const i=S.players.length;S.players.push({...p,color:S.n==2?i*2:i});S.tok.push([-1,-1,-1,-1]);sync()}
 function sync(ev){S.v++;S.at=S.live=Date.now();got=Date.now();pub({t:'state',S,ev},true);after(ev)}
-function send(a){if(S&&S.code=='LOCAL')return act(a,S.turn);if(!S||mine<0)return;leader()?act(a,mine):pub({t:'act',a,v:S.v})}
+function send(a){if(S&&S.code=='LOCAL')return act(a,S.turn);if(!S||mine<0)return;leader()?act(a,mine):pub(pend={t:'act',a,v:S.v,n:0})}
 let R=0,rollV,probing=false,iv=[];
 function avatar(id){let n=0;for(const c of id)n+=c.charCodeAt(0);return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="hsl(${n*47%360},70%,60%)"/><text x="20" y="30" font-size="28" text-anchor="middle">${['🐼','🦁','🐯','🦊','🐵','🐸','🐨','🐰','🐶','🐱'][n%10]}</text></svg>`)}
 const MAN='<svg viewBox="0 0 20 28" stroke="#1b1030" stroke-width=".8"><g class="leg"><rect x="6" y="19" width="3.4" height="8" rx="1.5" fill="#33244f"/></g><g class="leg r"><rect x="10.6" y="19" width="3.4" height="8" rx="1.5" fill="#33244f"/></g><rect x="4.5" y="12" width="11" height="10" rx="4" fill="var(--c)"/><circle cx="10" cy="8" r="6.5" fill="#ffd2a6"/><path d="M3.3 7.5Q4 0 10 .8T16.7 7.5Z" fill="var(--c)"/><path d="M7.6 9v1.2M12.4 9v1.2" stroke-width="1.4" stroke-linecap="round"/><path d="M8 12q2 1.6 4 0" fill="none"/></svg>';
 function kick(h,e){play('kill');const a=[[h,'kick'],[e,'fly']];a.forEach(([x,c])=>x&&x.classList.add(c));setTimeout(()=>a.forEach(([x,c])=>x&&x.classList.remove(c)),1200)}
-function say(id,x){const p=all().find(p=>p.id==id);if(!p)return;const l=document.createElement('div'),h=document.createElement('small'),t=document.createElement('p'),im=new Image();l.className='msg'+(id==me_?' my':'');h.textContent=id==me_?'Aap':p.name;im.src=p.pic.startsWith('data:image/')?p.pic:avatar(p.id);t.append(h,x);l.append(im,t);log.append(l);log.scrollTop=1e6;tlog.append(l.cloneNode(true));tlog.scrollTop=1e6;
+function fly(x){for(let i=0;i<7;i++){const e=document.createElement('span');e.className='emo';e.textContent=x;e.style.cssText=`left:${8+Math.random()*80}%;animation-delay:${i*.09}s`;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
+function say(id,x){if(/^\p{Extended_Pictographic}$/u.test(x))fly(x);const p=all().find(p=>p.id==id);if(!p)return;const l=document.createElement('div'),h=document.createElement('small'),t=document.createElement('p'),im=new Image();l.className='msg'+(id==me_?' my':'');h.textContent=id==me_?'Aap':p.name;im.src=p.pic.startsWith('data:image/')?p.pic:avatar(p.id);t.append(h,x);l.append(im,t);log.append(l);log.scrollTop=1e6;tlog.append(l.cloneNode(true));tlog.scrollTop=1e6;
  const c=document.querySelector(`${talk.hidden?'.seats':'#tm'} [data-id="${CSS.escape(id)}"]`);if(id==me_&&(!sheet.hidden||!c)||!talk.hidden)return;const r=c?c.getBoundingClientRect():{left:20,top:60,bottom:60},b=document.createElement('div');b.className='bub';b.textContent=x;document.body.append(b);
  b.style.left=Math.max(6,Math.min(r.left,innerWidth-b.offsetWidth-6))+'px';b.style.top=(r.top>innerHeight/2?r.top-b.offsetHeight-6:r.bottom+6)+'px';setTimeout(()=>b.remove(),4000)}
 let clips=JSON.parse(localStorage.clips||'[]'),lastClip=0;
@@ -251,15 +266,15 @@ function tab(el){[emo,quick,type].forEach(e=>e.hidden=e!=el)}
 // voice: pehle direct WebRTC, na jude to server relay
 async function getMic(){if(stream)return;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});stream.getAudioTracks()[0].enabled=false}catch(e){}}
 async function toggleMic(){await getMic();if(!stream){mic.textContent='Mic permission do';return}
- const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;mic.textContent=mic2.textContent=t.enabled?'🎙️':'🔇';if(t.enabled)relay()}
+ const t=stream.getAudioTracks()[0];Object.values(pcs).forEach(p=>p.getTransceivers?.()[0]?.sender.replaceTrack(t));t.enabled=!t.enabled;mic.textContent=mic2.textContent=t.enabled?'🎙️':'🔇';if(t.enabled)relay()}
 const others=()=>S?all().filter(p=>p.id!=me_&&online(p.id)).map(p=>p.id):[];
 function relay(){if(rec||!stream||!stream.getAudioTracks()[0].enabled)return;const to=others().filter(id=>pcs[id]?.connectionState!='connected');
  if(!to.length)return setTimeout(relay,2000);
  rec=new MediaRecorder(stream,{audioBitsPerSecond:16000});rec.ondataavailable=e=>{const r=new FileReader();r.onload=()=>pub({t:'a',to,d:r.result});r.readAsDataURL(e.data)};
  rec.onstop=()=>{rec=null;relay()};rec.start();setTimeout(()=>rec.stop(),800)}
-function newPc(id){pcs[id]?.close();const p=pcs[id]=new RTCPeerConnection({iceServers:ICE});p.born=Date.now();p.ontrack=e=>{const a=new Audio();a.srcObject=new MediaStream([e.track]);a.play()};return p}
+function newPc(id){pcs[id]?.close();const p=pcs[id]=new RTCPeerConnection({iceServers:ICE});p.born=Date.now();p.ontrack=e=>{const a=new Audio();a.srcObject=new MediaStream([e.track]);a.play().catch(()=>{})};return p}
 async function ship(p,id){await p.setLocalDescription();await new Promise(r=>setTimeout(r,2000));pub({t:'sdp',to:id,d:p.localDescription})}
-function voice(){others().forEach(id=>{const p=pcs[id];if(me_<id&&(!p||p.connectionState!='connected'&&Date.now()-p.born>15000)){const n=newPc(id);n.addTransceiver(stream?stream.getAudioTracks()[0]:'audio');ship(n,id)}})}
+function voice(){others().forEach(id=>{const p=pcs[id];if(me_<id&&(!p||p.connectionState!='connected'&&Date.now()-p.born>(p.connectionState=='failed'?4000:15000))){const n=newPc(id);n.addTransceiver(stream?stream.getAudioTracks()[0]:'audio');ship(n,id)}})}
 async function signal(m){if(m.d.type=='offer'){const p=newPc(m.f);await p.setRemoteDescription(m.d);const t=p.getTransceivers()[0];t.direction='sendrecv';if(stream)await t.sender.replaceTrack(stream.getAudioTracks()[0]);await ship(p,m.f)}
  else if(pcs[m.f]?.signalingState=='have-local-offer')await pcs[m.f].setRemoteDescription(m.d)}
 const rel=v=>v==99?13*NB()-1:v,onT=w=>w>=0&&(w<LAST()||w==99),inHome=w=>w>=LAST()&&w!=99;
@@ -290,7 +305,7 @@ function after(ev){ev=ev||{};if(ev.kill&&S.code!='LOCAL'){if(S.turn==mine)stat.k
  if(S.room&&!S.talk&&mine<0&&!watching)ev={};
  (ev.hit||[]).forEach(i=>els[i]&&(els[i].by=ev.by));if(ev.safe!=null)setTimeout(()=>{play('safe');const e=els[ev.safe];if(e){e.classList.add('land');setTimeout(()=>e.classList.remove('land'),700)}},700);
  if(ev.win&&mine>=0)play(S.win==mine?'win':'lose');else if(ev.home)play('home');render()}
-function recv(m){const n=m.S;if(S&&n.v<=S.v)return;
+function recv(m){const n=m.S;if(S&&(n.v<S.v||n.v==S.v&&n.at>=S.at))return;dress(n.players);dress(n.watch);
  const me=n.players.findIndex(p=>p.id==me_);if(probing){if(me<0&&!(n.watch||[]).some(p=>p.id==me_)&&(n.room?n.players.length+(n.watch||[]).length>=6:n.players.length>=n.n))return fail('Room full hai');probing=false;enter()}
  S=n;got=Date.now();mine=me;after(m.ev)}
 function render(){const reset=S.talk||S.g!==curG;if(reset){curG=S.g;els.forEach(e=>e&&e.remove());els=[];gates.forEach(g=>g&&g.remove());gates=[];Object.values(timers).forEach(clearInterval);result.hidden=true;pt.sig=''}
@@ -304,6 +319,7 @@ function render(){const reset=S.talk||S.g!==curG;if(reset){curG=S.g;els.forEach(
   tstart.onclick=()=>{if(S.talk)send({t:'start'});else if(away)send({t:'away',y:0});else{watching=true;pt.sig='';render()}};return}
  lobby.hidden=S.players.length>=S.n;const lsig=S.code+S.n+S.players.map(p=>p.id).join();if(slots.sig!==lsig){slots.sig=lsig;slots.innerHTML='';for(let i=0;i<S.n;i++){const p=S.players[i],im=new Image();im.src=p&&p.pic.startsWith('data:image/')?p.pic:DEF;if(p)im.onclick=()=>view(i);else im.style.opacity=.35;slots.append(im)}}if(S.win!==null)finish();
  if(S.code=='LOCAL')mine=S.turn;VA=mine<0||S.code=='LOCAL'?0:135-180-(S.players[mine].color+.5)*360/NB();const key_=NB()+'|'+VA;if(drawn!==key_){drawn=key_;draw();els.forEach(e=>e&&put(e,e.c,e.cur,e.k));pt.sig=''}
+ const tk=S.g+':'+S.turn;if(turnSeen!==tk&&S.win===null&&S.players.length>=S.n){turnSeen=tk;banner.textContent=S.turn==mine&&S.code!='LOCAL'?'🎯 Aapki baari!':S.players[S.turn].name+' ki baari';banner.style.setProperty('--c',`var(--${COL[S.players[S.turn].color]})`);banner.classList.remove('go');void banner.offsetWidth;banner.classList.add('go');if(S.turn==mine&&!off())navigator.vibrate?.(60)}
  drawGates();pt.classList.toggle('many',NB()>4);pb.classList.toggle('many',NB()>4);
  const sig=S.code+S.v+VA+S.players.map(p=>p.id+online(p.id)).join();if(pt.sig!==sig){pt.sig=sig;
   const seat=S.players.map((p,i)=>{const a=ang(p.color)+Math.PI/NB();return{i,x:Math.cos(a),top:Math.sin(a)<0}}).sort((a,b)=>a.x-b.x);
