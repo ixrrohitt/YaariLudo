@@ -77,6 +77,13 @@ button{border-radius:999px}.tiles button{border-radius:28px 10px}.card,.chat{bac
 .emo{position:fixed;bottom:-50px;font-size:40px;z-index:14;pointer-events:none;animation:rise2 1.9s ease-out both}@keyframes rise2{0%{opacity:0;transform:scale(.4)}20%{opacity:1}100%{opacity:0;transform:translateY(-75vh) rotate(25deg) scale(1.4)}}
 #net{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:15;background:#e0233f;border-radius:20px;padding:5px 14px;font-size:13px;white-space:nowrap}
 </style>
+<style>
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{min-height:0}
+section.on{width:100%;height:calc(100vh - 38px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#game.on{min-height:0;height:calc(100vh - 38px);overflow:hidden;justify-content:space-evenly;gap:6px}
+#game .top,#game .seats,#game .row{flex:none}#info{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
+#board{flex:none;width:min(94vw,440px,calc(100vh - 360px))}.seats{min-height:84px;align-items:center}
+</style>
 <div id="splash" class="ov"><div class="sq"><i style="--c:var(--r);--x:-60vw;--y:-40vh"></i><i style="--c:var(--g);--x:60vw;--y:-40vh"></i><i style="--c:var(--b);--x:-60vw;--y:40vh"></i><i style="--c:var(--y);--x:60vw;--y:40vh"></i><b>🎲</b></div><h1></h1></div>
 <section id="home" class="on"><div class="top"><div class="chip" onclick="profile()"><img id="me"><span id="who">Profile</span></div><div class="chip" onclick="gh('https://github.com/ixrrohitt')">@ixrrohitt</div></div>
 <button id="upd" class="red" hidden>🚀 Naya update download karo</button>
@@ -173,7 +180,7 @@ async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse
  if(m.t=='face'){if(String(m.d).startsWith('data:image/')){pics[m.f]=m.d;if(S){pt.sig=tm.sig=slots.sig='';dress(S.players);dress(S.watch);render()}}}
  else if(m.t=='state')recv(m);else if(m.t=='chat')say(m.f,String(m.x).slice(0,150));
  else if(m.t=='snd')playClip(m.d);
- else if(m.t=='where'){if(S&&leader()){S.live=Date.now();pub({t:'state',S},true)}}
+ else if(m.t=='where'){if(S){S.live=Date.now();pub({t:'state',S},true)}}
  else if(m.t=='join'){if(leader()&&!all().some(p=>p.id==m.f)){const p={...m.p,id:m.f,pic:pics[m.f]||avatar(m.f)};if(S.room&&!S.talk){if(all().length<6){S.watch.push(p);sync()}}else if(S.players.length<S.n)add(p)}}
  else if(m.t=='act'){if(leader()&&(m.a.t=='vote'||m.a.t=='away'||m.v==S.v))act(m.a,S.players.findIndex(p=>p.id==m.f))}
  else if(m.t=='pic?'){if(m.to==me_)pub({t:'pic',to:m.f,d:localStorage.full||pic})}
@@ -202,7 +209,9 @@ function score(p,k){const v=S.tok[p][k],to=dest(p,k),c=S.players[p].color,g=(c*1
  if(onT(to)){if(SAFE_(g))n+=30;else if(S.tok.some((t,j)=>j!=p&&t.some(w=>onT(w)&&(S.players[j].color*13+rel(w))%(13*NB())==g)))n+=120}return n}
 let gates=[];
 function drawGates(){S.players.forEach((p,i)=>{let g=gates[i];if(!opened(i)){if(!g){g=gates[i]=document.createElement('div');g.className='gate';board.append(g)}const[x,y]=xy(p.color,LAST(),0);g.style.transform=`translate(${x*100}%,${y*100}%)`}else if(g&&!g.done){g.done=1;g.classList.add('break');setTimeout(()=>g.remove(),800)}})}
+let lastDrive=0,healAt=0;
 function drive(){if(!S)return;
+ const now=Date.now();if(lastDrive&&now-lastDrive>6000&&!off()){t0=now;pub({t:'where'})}lastDrive=now;
  if(S.talk){const a=S.ask;if(a){if(askAt!=a.at){askAt=a.at;askSeen=Date.now()}const left=15-(Date.now()-askSeen)/1000;askn.textContent=`${a.yes.length} taiyar • ${Math.max(0,Math.ceil(left))}s`;
    if(leader()&&(left<=0||S.players.every(p=>!online(p.id)||a.yes.includes(p.id)||a.no.includes(p.id)))){const ids=a.yes.filter(id=>S.players.some(p=>p.id==id));if(ids.length>1)begin(ids);else{S.ask=null;sync()}return}}
   if(leader()&&Date.now()-t0>9000){const keep=S.players.filter(p=>online(p.id)||Date.now()-(seen[p.id]||t0)<30000);if(keep.length<S.players.length){S.players=keep;keep.forEach((p,i)=>p.color=i);S.tok=keep.map(()=>[-1,-1,-1,-1]);mine=keep.findIndex(p=>p.id==me_);sync()}}return}
@@ -305,7 +314,7 @@ function after(ev){ev=ev||{};if(ev.kill&&S.code!='LOCAL'){if(S.turn==mine)stat.k
  if(S.room&&!S.talk&&mine<0&&!watching)ev={};
  (ev.hit||[]).forEach(i=>els[i]&&(els[i].by=ev.by));if(ev.safe!=null)setTimeout(()=>{play('safe');const e=els[ev.safe];if(e){e.classList.add('land');setTimeout(()=>e.classList.remove('land'),700)}},700);
  if(ev.win&&mine>=0)play(S.win==mine?'win':'lose');else if(ev.home)play('home');render()}
-function recv(m){const n=m.S;if(S&&(n.v<S.v||n.v==S.v&&n.at>=S.at))return;dress(n.players);dress(n.watch);
+function recv(m){const n=m.S;if(S&&n.v<S.v&&Date.now()-healAt>2000){healAt=Date.now();pub({t:'state',S},true)}if(S&&(n.v<S.v||n.v==S.v&&n.at>=S.at))return;dress(n.players);dress(n.watch);
  const me=n.players.findIndex(p=>p.id==me_);if(probing){if(me<0&&!(n.watch||[]).some(p=>p.id==me_)&&(n.room?n.players.length+(n.watch||[]).length>=6:n.players.length>=n.n))return fail('Room full hai');probing=false;enter()}
  S=n;got=Date.now();mine=me;after(m.ev)}
 function render(){const reset=S.talk||S.g!==curG;if(reset){curG=S.g;els.forEach(e=>e&&e.remove());els=[];gates.forEach(g=>g&&g.remove());gates=[];Object.values(timers).forEach(clearInterval);result.hidden=true;pt.sig=''}
