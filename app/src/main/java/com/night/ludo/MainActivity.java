@@ -16,6 +16,10 @@ public class MainActivity extends Activity {
     requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
     tts = new TextToSpeech(this, s -> { if (s == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("hi","IN")); });
     web = new WebView(this); setContentView(web);
+    getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHapticFeedbackEnabled(false);
+    web.setOnLongClickListener(v -> true);
+    web.getSettings().setUseWideViewPort(true); web.getSettings().setLoadWithOverviewMode(true);
     WebSettings s = web.getSettings();
     s.setTextZoom(100); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     web.addJavascriptInterface(new Object(){ @JavascriptInterface public void open(String u){ if(u.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
@@ -67,6 +71,11 @@ public class MainActivity extends Activity {
     int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
     if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) { status("Install nahi hua to dobara dabao", true); startActivity((Intent) i.getParcelableExtra(Intent.EXTRA_INTENT)); }
     else if (st != PackageInstaller.STATUS_SUCCESS) status("Install nahi hua, dobara dabao", true);
+  }
+  @Override public void onWindowFocusChanged(boolean f) {
+    super.onWindowFocusChanged(f);
+    if (f) getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
   }
   @Override public void onBackPressed() { web.evaluateJavascript("goBack()", null); }
   @Override protected void onDestroy() { tts.shutdown(); web.destroy(); super.onDestroy(); }
