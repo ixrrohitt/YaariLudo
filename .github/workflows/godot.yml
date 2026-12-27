@@ -1,0 +1,20 @@
+name: Godot APK
+on:
+  push:
+    paths: ['godot/**', '.github/workflows/godot.yml']
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container: { image: 'barichello/godot-ci:4.3' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot build
+          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          cp -r /root/.config/godot/. ~/.config/godot/
+          godot --headless --path godot --import || true
+          godot --headless --path godot --export-debug Android ../build/YaariLudo-godot.apk
+          test -s build/YaariLudo-godot.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: YaariLudo-godot, path: build/*.apk }

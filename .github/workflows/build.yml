@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    paths-ignore: ['app/src/main/assets/sounds/**']
+    paths-ignore: ['app/src/main/assets/sounds/**', 'godot/**', '.github/workflows/godot.yml']
   workflow_dispatch:
 permissions:
   contents: write
