@@ -164,7 +164,7 @@ const leader=()=>S&&S.players.find(p=>online(p.id))?.id==me_;
 const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 async function pub(m,keep){if(!key)return;m.i=m.i||Math.random().toString(36).slice(2);m.f=me_;const iv=crypto.getRandomValues(new Uint8Array(12));
  const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(m))));
- let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));nets.forEach(n=>n.connected&&n.publish(`yaariludo11/${code}/${keep?'s':'m'}`,btoa(x),keep?{retain:true,properties:{messageExpiryInterval:120}}:{}))}
+ let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));nets.forEach(n=>n.connected&&n.publish(`yaariludo11/${code}/${keep?'s':'m'}`,btoa(x),keep?{retain:true,properties:{messageExpiryInterval:600}}:{}))}
 const done=new Set();
 async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}catch(e){return}
  if(m.f==me_||done.has(m.i))return;done.add(m.i);if(done.size>600)done.delete(done.values().next().value);
@@ -180,10 +180,11 @@ async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse
  else if(m.t=='a'&&m.to.includes(me_))new Audio(m.d).play().catch(()=>{})}
 async function start(c){localStorage.n=nm.value;localStorage.room=code=c;if(!probing)enter();
  key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('yl'+c)),'AES-GCM',false,['encrypt','decrypt']);
- await getMic();t0=Date.now();
+ t0=Date.now();getMic();
  nets=BROKERS.map(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:2000,connectTimeout:6000});n.on('connect',()=>n.subscribe(`yaariludo11/${code}/+`,()=>S?leader()&&pub({t:'state',S},true):pub({t:'where'})));n.on('message',onmsg);return n});
  iv=[setInterval(tick,2000),setInterval(drive,500)];
- if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?'Koi room nahi hai':'Server se connect nahi hua, internet check karo'),20000)}
+ if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?`Koi room nahi hai (server ${nets.filter(n=>n.connected).length}/${nets.length}, v${VER}). Dono phone me same version hona chahiye`:'Server se connect nahi hua, internet check karo'),20000)}
+addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&!off()&&leader()){lastPub=S.live=Date.now();pub({t:'state',S},true)}});
 const stat=Object.assign({won:0,lost:0,kills:0,cut:0},JSON.parse(localStorage.stat||'{}'));
 let solo;const VER=__VER__,REPO='__REPO__';
 function gh(u){window.Android?Android.open(u):location.href=u}
