@@ -21,15 +21,15 @@ jobs:
           TP: ${{ secrets.TURN_PASS }}
           KS: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          sed -i "s|__TURN_USER__|$TU|; s|__TURN_PASS__|$TP|; s|__VER__|41|; s|__REPO__|$GITHUB_REPOSITORY|" app/src/main/assets/index.html
+          sed -i "s|__TURN_USER__|$TU|; s|__TURN_PASS__|$TP|; s|__VER__|42|; s|__REPO__|$GITHUB_REPOSITORY|" app/src/main/assets/index.html
           if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/key.jks; fi
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: YaariLudo-apk, path: app/build/outputs/apk/debug/*.apk }
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v41
-          name: v41
+          tag_name: v42
+          name: v42
           make_latest: true
           body: |
             Room join fix. Sab players ye update install karo.

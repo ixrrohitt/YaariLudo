@@ -164,7 +164,8 @@ const leader=()=>S&&S.players.find(p=>online(p.id))?.id==me_;
 const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 async function pub(m,keep){if(!key)return;m.i=m.i||Math.random().toString(36).slice(2);m.f=me_;const iv=crypto.getRandomValues(new Uint8Array(12));
  const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(m))));
- let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));nets.forEach(n=>n.connected&&n.publish(`yaariludo11/${code}/${keep?'s':'m'}`,btoa(x),keep?{retain:true,properties:{messageExpiryInterval:600}}:{}))}
+ let x='';[...iv,...c].forEach(b=>x+=String.fromCharCode(b));nets.forEach(n=>n.connected&&n.publish(`yaariludo11/${code}/${keep?'s':'m'}`,btoa(x),keep?{retain:true,properties:{messageExpiryInterval:600}}:{}));
+ if(keep)nets.forEach(n=>n.connected&&n.publish(`yaariludo11/${code}/m`,btoa(x)))}
 const done=new Set();
 async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}catch(e){return}
  if(m.f==me_||done.has(m.i))return;done.add(m.i);if(done.size>600)done.delete(done.values().next().value);
@@ -178,12 +179,13 @@ async function onmsg(_,buf){let m;try{const u=bytes(buf.toString());m=JSON.parse
  else if(m.t=='pic'){if(m.to==me_&&m.f==peekId&&String(m.d).startsWith('data:image/'))pimg.src=m.d}
  else if(m.to==me_&&m.t=='sdp')signal(m).catch(()=>{});
  else if(m.t=='a'&&m.to.includes(me_))new Audio(m.d).play().catch(()=>{})}
+const srv=()=>BROKERS.map((u,i)=>u.match(/(emqx|hivemq|mosquitto)/)[1]+(nets[i]?.connected?' ✓':' ✗')).join(', ');
 async function start(c){localStorage.n=nm.value;localStorage.room=code=c;if(!probing)enter();
  key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('yl'+c)),'AES-GCM',false,['encrypt','decrypt']);
  t0=Date.now();getMic();
  nets=BROKERS.map(u=>{const n=mqtt.connect(u,{protocolVersion:5,reconnectPeriod:2000,connectTimeout:6000});n.on('connect',()=>n.subscribe(`yaariludo11/${code}/+`,()=>S?leader()&&pub({t:'state',S},true):pub({t:'where'})));n.on('message',onmsg);return n});
  iv=[setInterval(tick,2000),setInterval(drive,500)];
- if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?`Koi room nahi hai (server ${nets.filter(n=>n.connected).length}/${nets.length}, v${VER}). Dono phone me same version hona chahiye`:'Server se connect nahi hua, internet check karo'),20000)}
+ if(probing)setTimeout(()=>probing&&fail(nets.some(n=>n.connected)?`Koi room nahi hai (v${VER}: ${srv()})`:'Server se connect nahi hua, internet check karo'),20000)}
 addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&!off()&&leader()){lastPub=S.live=Date.now();pub({t:'state',S},true)}});
 const stat=Object.assign({won:0,lost:0,kills:0,cut:0},JSON.parse(localStorage.stat||'{}'));
 let solo;const VER=__VER__,REPO='__REPO__';
@@ -258,7 +260,7 @@ function chat(t){const x=(t||msg.value).trim().slice(0,150);if(t)sheet.hidden=tr
 function tab(el){[emo,quick,type].forEach(e=>e.hidden=e!=el)}
 [[emo,['😂','🤣','😎','😡','😭','😍','👏','🔥','🙏','😜']],[quick,['Jaldi chalo!','Maza aa gaya','Arre yaar!','Good game','Mat kaato bhai']]].forEach(([box,a])=>a.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>chat(t);box.append(b)}));
 // voice: pehle direct WebRTC, na jude to server relay
-async function getMic(){if(stream)return;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});stream.getAudioTracks()[0].enabled=false}catch(e){}}
+async function getMic(){if(stream)return;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});stream.getAudioTracks()[0].enabled=false;Object.values(pcs).forEach(p=>p.getTransceivers?.()[0]?.sender.replaceTrack(stream.getAudioTracks()[0]).catch(()=>{}))}catch(e){}}
 async function toggleMic(){await getMic();if(!stream){mic.textContent='Mic permission do';return}
  const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;mic.textContent=mic2.textContent=t.enabled?'🎙️':'🔇';if(t.enabled)relay()}
 const others=()=>S?all().filter(p=>p.id!=me_&&online(p.id)).map(p=>p.id):[];
@@ -326,7 +328,7 @@ function render(){const reset=S.talk||S.g!==curG;if(reset){curG=S.g;els.forEach(
    if(!online(p.id))d.insertAdjacentHTML('beforeend','<span class="off">OFFLINE 🤖</span>');
    const wait=i==S.turn&&!S.rolled&&S.win===null,has=(S.faces||[])[i],f=has||6,die=document.createElement('div');die.className='die'+(i==S.turn&&S.players.length==S.n?' on':'')+(i==S.by&&rollV==S.v?' roll':'');
    face(die,f,die.classList.contains('roll'));if(wait&&S.players.length==S.n)die.classList.add('wait');if(!has)die.classList.add('new');die.onclick=()=>i==mine&&i==S.turn&&!S.rolled&&send({t:'roll'});w.append(d,die)})})}
- if(S.void)setTimeout(()=>info.textContent='Teesra 6 cancel! 🚫');info.textContent=S.win!==null?S.players[S.win].name+' jeet gaya! 🏆':S.players.length<S.n?`Room code ${S.code}: ${S.players.length}/${S.n} aaye`:S.turn==mine&&S.code!='LOCAL'?'Aapki baari':S.players[S.turn].name+' ki baari';
+ if(S.void)setTimeout(()=>info.textContent='Teesra 6 cancel! 🚫');info.textContent=S.win!==null?S.players[S.win].name+' jeet gaya! 🏆':S.players.length<S.n?`Room code ${S.code}: ${S.players.length}/${S.n} aaye (${srv()})`:S.turn==mine&&S.code!='LOCAL'?'Aapki baari':S.players[S.turn].name+' ki baari';
  
  S.tok.forEach((ts,i)=>ts.forEach((v,k)=>{const id=i*4+k,c=S.players[i].color;let e=els[id];
   if(!e){e=els[id]=document.createElement('div');e.className='t';e.style.setProperty('--c',`var(--${COL[c]})`);e.cur=v;e.c=c;e.k=k;e.innerHTML=MAN;e.classList.toggle('tsit',rest(c,v));e.onclick=()=>(S.code!='LOCAL'||i==S.turn)&&send({t:'move',k});board.append(e);put(e,c,v,k)}

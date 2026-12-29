@@ -3,5 +3,5 @@ android {
   namespace 'com.night.ludo'
   compileSdk 34
   if (file('key.jks').exists()) signingConfigs { debug { storeFile file('key.jks'); storePassword 'yaari123'; keyAlias 'yaari'; keyPassword 'yaari123' } }
-  defaultConfig { applicationId 'com.night.ludo'; minSdk 24; targetSdk 34; versionCode 41; versionName '24' }
+  defaultConfig { applicationId 'com.night.ludo'; minSdk 24; targetSdk 34; versionCode 42; versionName '25' }
 }
